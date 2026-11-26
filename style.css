@@ -307,8 +307,6 @@ body:not(.home) .kpis { display: grid; grid-template-columns: repeat(auto-fit, m
 .north .n-n { font: 700 11px var(--sans, system-ui, sans-serif); fill: var(--ink); }
 body.home .north { display: none; }
 .north[hidden] { display: none; }
-#mapImg { display: block; max-width: 100%; height: auto; border-radius: 10px; margin: 8px auto 0; }
-#imgState.err { color: #a3281e; }
 
 .north.incontrol { position: static; margin: 12px; pointer-events: none; }
 

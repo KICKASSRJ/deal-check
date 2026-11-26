@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261126b">
+<link rel="stylesheet" href="style.css?v=20261126c">
 </head>
 <body class="home">
 
@@ -129,7 +129,6 @@
         <button id="zOut" type="button" aria-label="Zoom out">−</button>
         <button id="zIn" type="button" aria-label="Zoom in">+</button>
       </div>
-      <button class="btn" id="staticLink" type="button" style="display:none">Open as image</button>
     </div>
   </div>
 
@@ -172,19 +171,6 @@
       </div>
     </section>
 </main>
-
-<!-- ============ Map image ============ -->
-<dialog id="imgDlg" aria-labelledby="imgTitle">
-  <div class="dlg-head">
-    <div><h2 id="imgTitle">Map image</h2><p id="imgSub">North is up. Right-click or long-press the image to save it.</p></div>
-    <button type="button" class="quiet" id="imgClose" aria-label="Close map image">Close</button>
-  </div>
-  <div class="dlg-body">
-    <p id="imgState">Loading the image…</p>
-    <img id="mapImg" alt="Map image of the property with a red pin. North is up." hidden>
-    <p><a id="mapFallback" href="#" target="_blank" rel="noopener" hidden>Open this spot in Google Maps</a></p>
-  </div>
-</dialog>
 
 <!-- ============ History ============ -->
 <dialog id="histDlg" aria-labelledby="histTitle">
@@ -241,6 +227,6 @@
   <button type="button" id="noticeOk">Got it</button>
 </div>
 
-<script src="app.js?v=20261126b"></script>
+<script src="app.js?v=20261126c"></script>
 </body>
 </html>

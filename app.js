@@ -361,7 +361,7 @@
     try { var k = localStorage.getItem("dcOwner"); if (k) h["X-Owner-Key"] = k; } catch (e) {}
     return fetch(url, { headers: h });
   }
-  var map = null, marker = null, mapsLoaded = false, lastLatLng = null, lastKey = "", staticUrl = "";
+  var map = null, marker = null, mapsLoaded = false, lastLatLng = null, lastKey = "";
 
 
   function setStatus(msg, isErr) {
@@ -386,29 +386,16 @@
     if (marker) marker.setPosition(latLng);
     lastLatLng = { lat: latLng.lat(), lng: latLng.lng() };
     $("acc").textContent = "Pin moved by you.";
-    updateStaticLink();
   }
 
   function setView(type) {
     $("vRoad").setAttribute("aria-pressed", type === "roadmap");
     $("vSat").setAttribute("aria-pressed", type === "satellite");
     if (map) map.setMapTypeId(type);
-    updateStaticLink();
   }
 
   function currentType() { return $("vSat").getAttribute("aria-pressed") === "true" ? "satellite" : "roadmap"; }
 
-  function updateStaticLink() {
-    if (!lastLatLng) return;
-    var z = map ? map.getZoom() : 20;
-    var url = "https://maps.googleapis.com/maps/api/staticmap?center=" + lastLatLng.lat + "," + lastLatLng.lng +
-      "&zoom=" + z + "&size=640x640&scale=2&maptype=" + currentType() +
-      "&markers=color:red%7C" + lastLatLng.lat + "," + lastLatLng.lng + "&key=" + encodeURIComponent(lastKey);
-    staticUrl = url;
-    $("staticLink").style.display = "block";
-  }
-
-  // "98108 Georgetown": ZIP plus the neighbourhood name Google gives for the address
   function areaOf(r) {
     var comps = (r && r.address_components) || [];
     function pick(t) { for (var i = 0; i < comps.length; i++) { if (comps[i].types && comps[i].types.indexOf(t) > -1) return comps[i].long_name; } return ""; }
@@ -419,35 +406,10 @@
   }
 
   // North arrow: points up while the map is north-up; turns if the map is rotated
+  // North arrow: points up while the map is north-up; turns if the map is rotated
   function updateNorth() {
     var hd = (map && typeof map.getHeading === "function") ? (map.getHeading() || 0) : 0;
     $("northSvg").style.transform = "rotate(" + (-hd) + "deg)";
-  }
-
-  // Link to the same place on Google Maps: works even when the image service is not enabled
-  function showFallback() {
-    var l = $("mapFallback");
-    if (!lastLatLng) { l.hidden = true; return; }
-    l.href = "https://www.google.com/maps/search/?api=1&query=" + lastLatLng.lat + "," + lastLatLng.lng;
-    l.hidden = false;
-  }
-
-  // "Open as image": show Google's static map in a window on this page.
-  // (A plain link opens without a referrer, so a key limited to this site is refused.)
-  function openMapImage() {
-    if (!staticUrl) return;
-    var img = $("mapImg"), st = $("imgState");
-    img.hidden = true; st.hidden = false; st.className = ""; st.textContent = "Loading the image…";
-    img.onload = function () { st.hidden = true; img.hidden = false; showFallback(); };
-    img.onerror = function () {
-      st.className = "err";
-      st.textContent = "Google did not return the image. In Google Cloud, enable Maps Static API for this key, and add it under the key's API restrictions. Until then, use the link below.";
-      showFallback();
-    };
-    img.removeAttribute("src");
-    img.referrerPolicy = "unsafe-url";   // Google checks the page address against the key's website limits
-    img.src = staticUrl + "&r=" + Date.now();   // fresh request each time so load/error always fire
-    openDlg($("imgDlg"));
   }
 
   async function show(unitArg) {
@@ -476,7 +438,6 @@
           center: loc, zoom: 20, mapTypeId: currentType(),
           mapTypeControl: false, streetViewControl: true, fullscreenControl: true, tilt: 0
         });
-        map.addListener("zoom_changed", updateStaticLink);
         map.addListener("heading_changed", updateNorth);
         try {
           // Put the north arrow in the map's own control layer so nothing can cover it
@@ -497,8 +458,7 @@
       histStart(shown);
       loadDetails(shown);
       setStatus("");
-      updateStaticLink();
-    } catch (e) {
+      } catch (e) {
       var msg = (e && e.message) ? e.message : "Something went wrong.";
       if (/ZERO_RESULTS/.test(msg)) msg = "No match found. Add the city and state and try again.";
       else if (/REQUEST_DENIED/.test(msg)) msg = "Request denied. Enable the Geocoding API and billing for this key.";
@@ -794,11 +754,9 @@
   }
 
   function openDlg(d) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
-  ["histDlg", "privDlg", "imgDlg"].forEach(function (id) {
+  ["histDlg", "privDlg"].forEach(function (id) {
     $(id).addEventListener("click", function (e) { if (e.target === $(id)) $(id).close(); });
   });
-  $("staticLink").addEventListener("click", openMapImage);
-  $("imgClose").addEventListener("click", function () { $("imgDlg").close(); });
   $("histBtn").addEventListener("click", function () { $("histFilter").value = ""; openDlg($("histDlg")); renderHistList(); });
   $("histClose").addEventListener("click", function () { $("histDlg").close(); });
   $("histFilter").addEventListener("input", renderHistList);
