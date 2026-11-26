@@ -54,7 +54,7 @@
   s.onerror = function () { fail("Could not load Google Maps. Check your connection."); };
   document.head.appendChild(s);
 
-  var map, geo, mode = null, path = [], line = null, poly = null, dots = [];
+  var map, geo, mode = null, path = [], line = null, poly = null, dots = [], labels = [];
 
   async function start() {
     await google.maps.importLibrary("maps");
@@ -90,6 +90,17 @@
     var ft2 = m2 * 10.7639;
     return fmt(ft2) + " sq ft (" + fmt(m2) + " sq m)" + (ft2 >= 4356 ? ", " + fmt(ft2 / 43560, 2) + " acres" : "");
   }
+  // Short text shown on the map next to the line, like Google Maps' own measure tool
+  function feetShort(m) { var ft = m * 3.28084; return ft < 1000 ? fmt(ft) + " ft" : fmt(ft / 5280, 2) + " mi"; }
+  function areaShort(m2) { var ft2 = m2 * 10.7639; return fmt(ft2) + " sq ft" + (ft2 >= 4356 ? " (" + fmt(ft2 / 43560, 2) + " ac)" : ""); }
+  function clearLabels() { labels.forEach(function (l) { l.setMap(null); }); labels = []; }
+  function putLabel(ll, text, strong) {
+    labels.push(new google.maps.Marker({
+      position: ll, map: map, clickable: false, zIndex: strong ? 1001 : 1000,
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 0 },
+      label: { text: text, className: "mlabel" + (strong ? " strong" : ""), color: "#b3261e", fontWeight: "600", fontSize: "12px" }
+    }));
+  }
   function setMode(m) {
     mode = (mode === m) ? null : m;
     $("mDist").setAttribute("aria-pressed", String(mode === "dist"));
@@ -105,6 +116,7 @@
     if (line) { line.setMap(null); line = null; }
     if (poly) { poly.setMap(null); poly = null; }
     dots.forEach(function (d) { d.setMap(null); }); dots = [];
+    clearLabels();
   }
   function addPoint(ll) {
     path.push(ll);
@@ -116,10 +128,17 @@
     if (mode === "dist") {
       if (!line) line = new google.maps.Polyline(opts);
       line.setPath(path);
+      clearLabels();
+      for (var i = 1; i < path.length; i++) putLabel(path[i], feetShort(geo.computeLength(path.slice(0, i + 1))), i === path.length - 1);
       $("wRead").textContent = path.length < 2 ? "Click another point." : "Distance: " + feetText(geo.computeLength(path));
     } else if (mode === "area") {
       if (!poly) poly = new google.maps.Polygon(Object.assign({ fillColor: "#b3261e", fillOpacity: 0.18 }, opts));
       poly.setPath(path);
+      clearLabels();
+      if (path.length >= 3) {
+        var cl = 0, cg = 0; path.forEach(function (p) { cl += p.lat(); cg += p.lng(); });
+        putLabel({ lat: cl / path.length, lng: cg / path.length }, areaShort(geo.computeArea(path)), true);
+      }
       $("wRead").textContent = path.length < 3 ? "Click at least " + (3 - path.length) + " more point" + (path.length === 2 ? "." : "s.")
         : "Area: " + areaText(geo.computeArea(path)) + ". Perimeter: " + feetText(geo.computeLength(path.concat([path[0]])));
     }
@@ -129,7 +148,7 @@
   $("mUndo").addEventListener("click", function () {
     if (!path.length) return;
     path.pop(); var d = dots.pop(); if (d) d.setMap(null);
-    if (!path.length) { if (line) { line.setMap(null); line = null; } if (poly) { poly.setMap(null); poly = null; } $("wRead").textContent = "Click points on the map."; }
+    if (!path.length) { clearLabels(); if (line) { line.setMap(null); line = null; } if (poly) { poly.setMap(null); poly = null; } $("wRead").textContent = "Click points on the map."; }
     else redraw();
   });
   $("mClear").addEventListener("click", function () {

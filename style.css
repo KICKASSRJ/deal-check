@@ -350,3 +350,7 @@ body.mapwin > .wmain > .north:not(.incontrol) { display: none; }
   .wmapbox { min-height: 60vh; }
   .wread { margin-left: 0; width: 100%; } .waddr { display: none; }
 }
+
+/* Distance and area labels drawn beside the measuring line */
+.mlabel { background: #fff; border: 1px solid #b3261e; border-radius: 999px; padding: 2px 9px; box-shadow: 0 1px 4px rgba(0,0,0,.3); white-space: nowrap; transform: translate(58%, -150%); font-family: var(--sans); }
+.mlabel.strong { background: #b3261e; color: #fff !important; }
