@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' blob: https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://deal-check-api.ranjjinisg.workers.dev https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:; frame-src 'self' about: https://*.google.com; worker-src blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Map | Deal Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261126f">
+</head>
+<body class="mapwin">
+
+<header class="bar">
+  <a class="brand" href="./" aria-label="Deal Check home">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l12-5 12 5v14l-12 5-12-5z"/><path d="M16 4v24M4 9l12 5 12-5" opacity=".55"/><circle cx="16" cy="14" r="2.6" fill="currentColor" stroke="none"/></svg>
+    Deal Check
+  </a>
+  <div id="wAddr" class="waddr"></div>
+  <nav aria-label="Map window">
+    <button type="button" class="quiet" id="wClose">Close map</button>
+  </nav>
+</header>
+
+<main class="wmain">
+  <aside id="wSide" class="wside" aria-label="Property report">
+    <h1 id="sAddr" class="saddr"></h1>
+    <p id="sArea" class="sarea"></p>
+    <div class="skpis" id="sKpis"></div>
+    <section><h2>Property details</h2><div id="sDetails"></div></section>
+    <section><h2>Market rent</h2><div id="sRent"></div></section>
+    <section><h2>Neighbourhood rating</h2><div id="sNrs"></div></section>
+    <p class="snote">A snapshot from the main page when you opened this window. Run a new check there, then press Expand map again to refresh it.</p>
+  </aside>
+  <section class="wmapcol">
+    <div class="wtools" role="toolbar" aria-label="Measuring tools">
+      <button type="button" class="btn quiet" id="vHome">Zoom to property</button>
+      <button type="button" class="btn quiet" id="vCity">Zoom to city</button>
+      <button type="button" class="btn" id="mDist" aria-pressed="false">Measure distance</button>
+      <button type="button" class="btn" id="mArea" aria-pressed="false">Measure area</button>
+      <button type="button" class="btn quiet" id="mUndo">Undo point</button>
+      <button type="button" class="btn quiet" id="mClear">Clear</button>
+      <div id="wRead" class="wread" role="status" aria-live="polite">Pick a tool, then click points on the map.</div>
+    </div>
+    <div class="wmapbox">
+      <div id="wmap" aria-label="Map of the property"></div>
+      <div id="wMsg" class="wmsg" hidden></div>
+    </div>
+  </section>
+  <div id="north" class="north" role="img" aria-label="North is up" title="North is up">
+    <svg id="northSvg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true" focusable="false">
+      <path d="M24 15 L31 33 L24 29 L17 33 Z" class="n-up"/>
+      <path d="M24 44 L31 33 L24 29 L17 33 Z" class="n-down"/>
+      <text x="24" y="11" text-anchor="middle" class="n-n">N</text>
+    </svg>
+  </div>
+</main>
+
+<script src="map.js?v=20261126f"></script>
+</body>
+</html>

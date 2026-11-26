@@ -361,7 +361,7 @@
     try { var k = localStorage.getItem("dcOwner"); if (k) h["X-Owner-Key"] = k; } catch (e) {}
     return fetch(url, { headers: h });
   }
-  var map = null, marker = null, mapsLoaded = false, lastLatLng = null, lastKey = "";
+  var map = null, marker = null, mapsLoaded = false, lastLatLng = null, homeLatLng = null, lastKey = "";
 
 
   function setStatus(msg, isErr) {
@@ -406,7 +406,6 @@
   }
 
   // North arrow: points up while the map is north-up; turns if the map is rotated
-  // North arrow: points up while the map is north-up; turns if the map is rotated
   function updateNorth() {
     var hd = (map && typeof map.getHeading === "function") ? (map.getHeading() || 0) : 0;
     $("northSvg").style.transform = "rotate(" + (-hd) + "deg)";
@@ -430,9 +429,11 @@
       var shown = r.formatted_address;
       if (unit && !hasUnit(shown)) shown = withUnit(shown, unit);   // Google often drops the unit; keep it
       lastLatLng = { lat: loc.lat(), lng: loc.lng() };
+      homeLatLng = { lat: loc.lat(), lng: loc.lng() };   // the searched property, even if the pin is moved later
       enterWorkspace();
       $("empty").style.display = "none";
       $("north").hidden = false;
+      $("expandMap").style.display = "block";
       if (!map) {
         map = new google.maps.Map($("map"), {
           center: loc, zoom: 20, mapTypeId: currentType(),
@@ -754,6 +755,41 @@
   }
 
   function openDlg(d) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+  // "Expand map": a full-screen map page in a new tab. The pin stays on the searched property,
+  // and the page shows a snapshot of the report (saved on this device only).
+  function txt(el) { return el ? String(el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 140) : ""; }
+  function pairsOf(root, max) {
+    var out = [];
+    if (!root) return out;
+    Array.prototype.slice.call(root.querySelectorAll("dt")).slice(0, max).forEach(function (dt) { out.push([txt(dt), txt(dt.nextElementSibling)]); });
+    return out;
+  }
+  function mapSnapshot() {
+    var nrs = null, sc = $("nrsOut").querySelector(".score");
+    if (sc) {
+      var fac = [];
+      Array.prototype.slice.call($("nrsOut").querySelectorAll("table tr")).forEach(function (tr) {
+        var td = tr.querySelectorAll("td");
+        if (td.length >= 4 && fac.length < 10) fac.push([txt(td[0]), txt(td[2])]);
+      });
+      nrs = { grade: txt(sc.querySelector("b")), score: txt(sc.querySelector("span")), factors: fac };
+    }
+    var big = $("rentOut").querySelector(".big");
+    return {
+      addr: ($("found").textContent || "").slice(0, 200), area: ($("area").textContent || "").slice(0, 80),
+      kpis: { layout: txt($("kBeds")), area: txt($("kArea")), rent: txt($("kRent")), grade: txt($("kGrade")) },
+      details: pairsOf($("details"), 20),
+      rent: big ? { big: txt(big), rows: pairsOf($("rentOut"), 15) } : null,
+      nrs: nrs
+    };
+  }
+  $("expandMap").addEventListener("click", function () {
+    var at = homeLatLng || lastLatLng;
+    if (!at) return;
+    try { localStorage.setItem("dcMapCtx", JSON.stringify(mapSnapshot())); } catch (e) {}
+    var p = new URLSearchParams({ lat: at.lat.toFixed(6), lng: at.lng.toFixed(6), addr: ($("found").textContent || "").slice(0, 200), type: currentType() });
+    window.open("map.html?" + p.toString(), "_blank", "noopener");
+  });
   ["histDlg", "privDlg"].forEach(function (id) {
     $(id).addEventListener("click", function (e) { if (e.target === $(id)) $(id).close(); });
   });
@@ -766,7 +802,7 @@
   // ===========================================================================
   // Privacy controls
   // ===========================================================================
-  var STORE_KEYS = ["dcOwner", "dcWeights", "dcFields", "dcRentFields", "dcRecent", "dcGeo", "dcHistory", "dcSave", "dcNotice", "dcHistMig"];
+  var STORE_KEYS = ["dcOwner", "dcWeights", "dcFields", "dcRentFields", "dcRecent", "dcGeo", "dcHistory", "dcSave", "dcNotice", "dcHistMig", "dcMapCtx"];
   $("saveHist").checked = saveOn();
   $("saveHist").addEventListener("change", function () {
     try { localStorage.setItem("dcSave", $("saveHist").checked ? "1" : "0"); } catch (e) {}
