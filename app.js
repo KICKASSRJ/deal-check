@@ -437,7 +437,7 @@
       if (!map) {
         map = new google.maps.Map($("map"), {
           center: loc, zoom: 20, mapTypeId: currentType(),
-          mapTypeControl: false, streetViewControl: true, fullscreenControl: true, tilt: 0
+          mapTypeControl: false, streetViewControl: true, fullscreenControl: false, tilt: 0
         });
         map.addListener("heading_changed", updateNorth);
         try {

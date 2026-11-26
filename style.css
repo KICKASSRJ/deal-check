@@ -310,8 +310,6 @@ body.home .north { display: none; }
 
 .north.incontrol { position: static; margin: 12px; pointer-events: none; }
 
-/* keep the map buttons clear of Google's fullscreen button */
-.mapctl { right: 64px; }
 
 /* Expand-map window (map.html) */
 body.mapwin { display: flex; flex-direction: column; height: 100vh; margin: 0; }
