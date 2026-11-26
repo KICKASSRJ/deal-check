@@ -336,14 +336,18 @@
     var t = String((lastRecord && lastRecord.propertyType) || "").toLowerCase();
     var type = t === "townhouse" ? "Townhouse" : t === "condo" ? "Condo" : (t === "multi-family" || t === "apartment" || t === "multifamily") ? "Multi-family" : "Single Family";
     btn.disabled = true;
-    out.innerHTML = '<div class="note">Researching the neighbourhood (crime, income, schools, market data…). This can take a minute. Please keep this page open.</div>';
+    var t0 = Date.now();
+    function tick() { out.innerHTML = '<div class="note">Researching the neighbourhood (crime, income, schools, market data…) ' + Math.round((Date.now() - t0) / 1000) + ' s. Usually under a minute. Please keep this page open.</div>'; }
+    tick(); var timer = setInterval(function () { if (mine !== nrsSeq) { clearInterval(timer); return; } tick(); }, 1000);
     try {
       var res = await apiGet(WORKER_URL + "/neighborhood?address=" + encodeURIComponent(addr) + "&type=" + encodeURIComponent(type));
       var d = await res.json();
+      clearInterval(timer);
       if (mine !== nrsSeq) return;   // a newer address was searched meanwhile
       if (!res.ok) { out.innerHTML = '<div class="err">' + esc(d.error || "Neighborhood rating is unavailable right now.") + "</div>"; }
       else renderNrs(d);
     } catch (e) {
+      clearInterval(timer);
       if (mine !== nrsSeq) return;
       out.innerHTML = '<div class="err">Could not load the neighborhood rating.</div>';
     }
@@ -420,18 +424,28 @@
     $("northSvg").style.transform = "rotate(" + (-hd) + "deg)";
   }
 
+  // Link to the same place on Google Maps: works even when the image service is not enabled
+  function showFallback() {
+    var l = $("mapFallback");
+    if (!lastLatLng) { l.hidden = true; return; }
+    l.href = "https://www.google.com/maps/search/?api=1&query=" + lastLatLng.lat + "," + lastLatLng.lng;
+    l.hidden = false;
+  }
+
   // "Open as image": show Google's static map in a window on this page.
   // (A plain link opens without a referrer, so a key limited to this site is refused.)
   function openMapImage() {
     if (!staticUrl) return;
     var img = $("mapImg"), st = $("imgState");
     img.hidden = true; st.hidden = false; st.className = ""; st.textContent = "Loading the image…";
-    img.onload = function () { st.hidden = true; img.hidden = false; };
+    img.onload = function () { st.hidden = true; img.hidden = false; showFallback(); };
     img.onerror = function () {
       st.className = "err";
-      st.textContent = "Google did not return the image. In Google Cloud, enable Maps Static API for this key and add it under the key's API restrictions.";
+      st.textContent = "Google did not return the image. In Google Cloud, enable Maps Static API for this key, and add it under the key's API restrictions. Until then, use the link below.";
+      showFallback();
     };
     img.removeAttribute("src");
+    img.referrerPolicy = "unsafe-url";   // Google checks the page address against the key's website limits
     img.src = staticUrl + "&r=" + Date.now();   // fresh request each time so load/error always fire
     openDlg($("imgDlg"));
   }
@@ -464,6 +478,11 @@
         });
         map.addListener("zoom_changed", updateStaticLink);
         map.addListener("heading_changed", updateNorth);
+        try {
+          // Put the north arrow in the map's own control layer so nothing can cover it
+          var nEl = $("north");
+          if (window.google.maps.ControlPosition && map.controls) { nEl.classList.add("incontrol"); map.controls[google.maps.ControlPosition.LEFT_TOP].push(nEl); }
+        } catch (e) {}
       } else { map.setCenter(loc); map.setZoom(20); }
       if (marker) marker.setMap(null);
       marker = new google.maps.Marker({ position: loc, map: map, title: r.formatted_address, draggable: true });

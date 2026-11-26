@@ -230,25 +230,37 @@ const NRS_FORMAT = `Do your live research with Google Search. Then reply with ON
  "outlook": {"homeownership": "", "appreciation": "", "rental_investment": "", "tenant_demand": "", "resale_liquidity": "", "economic_resilience": ""},
  "verdict": {"long_term_ownership": "", "rental_investment": "", "appreciation": "", "biggest_risks": [3 strings], "recommendation": ""}
 }
-Keep each evidence text under 900 characters. Never fabricate data.`;
+Keep each evidence text under 600 characters. Never fabricate data.`;
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";   // override with a NRS_MODEL variable when Google retires it
 
 async function askGemini(env, address, type) {
   const prompt = "Property Address: " + address + "\nProperty Type: " + type + "\nEvaluation Date: " + new Date().toISOString().slice(0, 10) + "\n\n" + NRS_FORMAT;
+  const model = env.NRS_MODEL || DEFAULT_MODEL;
+  const isG3 = /^gemini-3/.test(model);
+  // Thinking is the slowest part of a rating. "low" keeps the research but skips long deliberation.
+  // Set NRS_THINKING to minimal, low, medium or high to change it, or to "default" to use Google's own setting.
+  const level = String(env.NRS_THINKING || "low").toLowerCase();
+  const call = (useThinking) => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: NRS_PROMPT }] },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }],
+      // Gemini 3 models work best at their default temperature; older ones get a low one for steadier scores
+      generationConfig: { ...(isG3 ? {} : { temperature: 0.2 }), ...(useThinking ? { thinkingConfig: { thinkingLevel: level } } : {}), maxOutputTokens: 16384 },
+    }),
+  });
+  const wantThinking = isG3 && level !== "default";
   let res;
   try {
-    res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + (env.NRS_MODEL || DEFAULT_MODEL) + ":generateContent", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: NRS_PROMPT }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        tools: [{ google_search: {} }],
-        // Gemini 3 models work best at their default temperature; older ones get a low one for steadier scores
-        generationConfig: { ...(/^gemini-3/.test(env.NRS_MODEL || DEFAULT_MODEL) ? {} : { temperature: 0.2 }), maxOutputTokens: 16384 },
-      }),
-    });
+    res = await call(wantThinking);
+    // If Google does not accept the thinking setting for this model, ask again without it
+    if (wantThinking && res.status === 400) {
+      const t = await res.clone().text();
+      if (/thinking/i.test(t)) res = await call(false);
+    }
   } catch (e) { return { error: { status: 502, msg: "The rating service is unreachable." } }; }
   if (!res.ok) {
     let detail = "";
