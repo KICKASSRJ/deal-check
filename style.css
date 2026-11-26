@@ -311,3 +311,6 @@ body.home .north { display: none; }
 #imgState.err { color: #a3281e; }
 
 .north.incontrol { position: static; margin: 12px; pointer-events: none; }
+
+/* keep the map buttons clear of Google's fullscreen button */
+.mapctl { right: 64px; }
