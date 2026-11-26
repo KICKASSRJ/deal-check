@@ -327,7 +327,34 @@
   }
 
   var nrsSeq = 0;
-  async function checkNrs() {
+  // ---- Saved ratings: kept on this device for the person who ran them, so a repeat search needs no new call ----
+  var NRS_KEEP_MS = 2 * 365 * 86400000, NRS_STALE_MS = 90 * 86400000, NRS_MAX = 40;
+  function nrsKey(addr, type) { return String(addr).toLowerCase().replace(/\s+/g, " ") + "|" + type; }
+  function nrsLoad() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem("dcNrs") || "{}") || {}; } catch (e) { o = {}; }
+    var now = Date.now();
+    Object.keys(o).forEach(function (k) { if (!o[k] || !o[k].d || now - o[k].t > NRS_KEEP_MS) delete o[k]; });
+    return o;
+  }
+  function nrsSave(key, data) {
+    var o = nrsLoad();
+    o[key] = { t: Date.now(), d: data };
+    var keys = Object.keys(o).sort(function (a, b) { return o[a].t - o[b].t; });
+    while (keys.length > NRS_MAX) delete o[keys.shift()];
+    for (;;) {
+      try { localStorage.setItem("dcNrs", JSON.stringify(o)); return; }
+      catch (e) { if (keys.length <= 1) return; delete o[keys.shift()]; }
+    }
+  }
+  function savedNote(t) {
+    var days = Math.floor((Date.now() - t) / 86400000), when = new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+    var h = '<div class="note">Saved rating from ' + esc(when) + ". Kept on this device only. Press Run the rating again to refresh it.";
+    if (Date.now() - t > NRS_STALE_MS) h += " It is " + days + " days old and may be out of date.";
+    return h + "</div>";
+  }
+
+  async function checkNrs(force) {
     var mine = ++nrsSeq;
     var out = $("nrsOut"), btn = $("nrsGo");
     var addr = (lastAddress || $("rAddr").value || "").trim().replace(/,\s*USA$/i, "");
@@ -335,6 +362,11 @@
     if (!WORKER_URL || WORKER_URL.indexOf("PASTE_") === 0) { out.innerHTML = '<div class="err">The site owner has not set up the data service yet.</div>'; return; }
     var t = String((lastRecord && lastRecord.propertyType) || "").toLowerCase();
     var type = t === "townhouse" ? "Townhouse" : t === "condo" ? "Condo" : (t === "multi-family" || t === "apartment" || t === "multifamily") ? "Multi-family" : "Single Family";
+    var skey = nrsKey(addr, type);
+    if (force !== true) {
+      var hit = nrsLoad()[skey];
+      if (hit) { renderNrs(hit.d); out.insertAdjacentHTML("afterbegin", savedNote(hit.t)); return; }
+    }
     btn.disabled = true;
     var t0 = Date.now();
     function tick() { out.innerHTML = '<div class="note">Researching the neighbourhood (crime, income, schools, market data…) ' + Math.round((Date.now() - t0) / 1000) + ' s. Usually under a minute. Please keep this page open.</div>'; }
@@ -345,7 +377,7 @@
       clearInterval(timer);
       if (mine !== nrsSeq) return;   // a newer address was searched meanwhile
       if (!res.ok) { out.innerHTML = '<div class="err">' + esc(d.error || "Neighborhood rating is unavailable right now.") + "</div>"; }
-      else renderNrs(d);
+      else { nrsSave(skey, d); renderNrs(d); }
     } catch (e) {
       clearInterval(timer);
       if (mine !== nrsSeq) return;
@@ -470,7 +502,7 @@
   renderPicker();
   renderRentPicker();
   $("rentGo").addEventListener("click", checkRent);
-  $("nrsGo").addEventListener("click", checkNrs);
+  $("nrsGo").addEventListener("click", function () { checkNrs(true); });
   $("go").addEventListener("click", show);
   // ---- Address suggestions: recent searches + Google Places, biased to your location ----
   var RECENT_KEY = "dcRecent", recent = [], geo = null, acItems = [], acIndex = -1, acTimer = null, acSeq = 0, placesLib = null, placesDown = false;
@@ -802,7 +834,7 @@
   // ===========================================================================
   // Privacy controls
   // ===========================================================================
-  var STORE_KEYS = ["dcOwner", "dcWeights", "dcFields", "dcRentFields", "dcRecent", "dcGeo", "dcHistory", "dcSave", "dcNotice", "dcHistMig", "dcMapCtx"];
+  var STORE_KEYS = ["dcOwner", "dcWeights", "dcFields", "dcRentFields", "dcRecent", "dcGeo", "dcHistory", "dcSave", "dcNotice", "dcHistMig", "dcMapCtx", "dcNrs"];
   $("saveHist").checked = saveOn();
   $("saveHist").addEventListener("change", function () {
     try { localStorage.setItem("dcSave", $("saveHist").checked ? "1" : "0"); } catch (e) {}
