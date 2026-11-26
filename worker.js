@@ -287,13 +287,8 @@ async function neighborhood(url, env, ip) {
   if (!["Single Family", "Townhouse", "Condo", "Multi-family", "Other"].includes(type)) type = "Single Family";
   if (!env.GEMINI_API_KEY) return { status: 500, body: { error: "Setup problem: the Gemini key is not saved in the Worker." } };
 
-  const key = "nrs?address=" + encodeURIComponent(address.toLowerCase()) + "&type=" + encodeURIComponent(type.toLowerCase());
-  const cache = caches.default;
-  const creq = new Request("https://cache.internal/" + key);
-  const hit = await cache.match(creq);
-  if (hit) return { status: 200, body: await hit.json() };
-
-  // Stricter limit for uncached ratings, because each one costs API credit
+  // Ratings are not cached or shared between people (Gemini's grounding terms). Each person's browser keeps their own.
+  // Stricter limit, because each rating costs API credit
   const blocked = await gate(env, ip, "nrs");
   if (blocked) return { status: blocked.status, body: { error: blocked.msg }, retry: blocked.retry };
 
@@ -331,7 +326,6 @@ async function neighborhood(url, env, ip) {
     outlook: { homeownership: cleanStr(o.homeownership, 600), appreciation: cleanStr(o.appreciation, 600), rental_investment: cleanStr(o.rental_investment, 600), tenant_demand: cleanStr(o.tenant_demand, 600), resale_liquidity: cleanStr(o.resale_liquidity, 600), economic_resilience: cleanStr(o.economic_resilience, 600) },
     verdict: { long_term_ownership: cleanStr(v.long_term_ownership, 500), rental_investment: cleanStr(v.rental_investment, 500), appreciation: cleanStr(v.appreciation, 500), biggest_risks: cleanList(v.biggest_risks, 3), recommendation: cleanStr(v.recommendation, 900) },
   };
-  await cache.put(creq, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=604800" } }));
   return { status: 200, body };
 }
 
